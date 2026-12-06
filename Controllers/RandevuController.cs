@@ -126,6 +126,12 @@ namespace VeterinerKlinik.Web.Controllers
             ModelState.Remove(nameof(Randevu.Veteriner));
             ModelState.Remove(nameof(Randevu.Hizmet));
 
+            // Süre ve ücret formdan gelmez, aşağıda hizmetten kopyalanır.
+            // Formda 0 olarak kaldıkları için [Range] doğrulaması
+            // yanlışlıkla hata vermesin.
+            ModelState.Remove(nameof(Randevu.SureDakika));
+            ModelState.Remove(nameof(Randevu.Ucret));
+
             // Üye sadece KENDİ hayvanı için randevu alabilir (SahipId kontrolü)
             bool hayvanBenim = await _context.EvcilHayvanlar
                 .AnyAsync(h =>

@@ -162,6 +162,111 @@ namespace VeterinerKlinik.Web.Services
             return null;
         }
 
+        // ---------------------------------------------------------
+        // Onay / red / muayene notu
+        // ---------------------------------------------------------
+
+        // Kullanıcının yönetebileceği randevular:
+        // Admin hepsini, veteriner sadece kendisine ait olanları görür.
+        // Başka bir veterinerin randevu id'si gönderilirse sorgu boş döner.
+        public IQueryable<Randevu> YonetilebilirRandevular(
+            string kullaniciId,
+            bool adminMi)
+        {
+            var sorgu = _context.Randevular.AsQueryable();
+
+            if (!adminMi)
+                sorgu = sorgu.Where(r => r.Veteriner.KullaniciId == kullaniciId);
+
+            return sorgu;
+        }
+
+        // Bekleyen randevuyu onaylar.
+        public Task<IslemSonucu> Onayla(
+            int randevuId, string kullaniciId, bool adminMi)
+        {
+            return DurumDegistir(
+                randevuId, kullaniciId, adminMi,
+                RandevuDurumu.Onaylandi,
+                "Randevu onaylandı.");
+        }
+
+        // Bekleyen randevuyu reddeder; saat tekrar boşa çıkar.
+        public Task<IslemSonucu> Reddet(
+            int randevuId, string kullaniciId, bool adminMi)
+        {
+            return DurumDegistir(
+                randevuId, kullaniciId, adminMi,
+                RandevuDurumu.Reddedildi,
+                "Randevu reddedildi.");
+        }
+
+        // Onay ve red sadece "Bekliyor" durumundaki randevuya yapılır.
+        private async Task<IslemSonucu> DurumDegistir(
+            int randevuId,
+            string kullaniciId,
+            bool adminMi,
+            RandevuDurumu yeniDurum,
+            string basariMesaji)
+        {
+            var randevu = await YonetilebilirRandevular(kullaniciId, adminMi)
+                .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+            if (randevu == null)
+                return IslemSonucu.Bulunamadi();
+
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+                return IslemSonucu.Hata(
+                    "Sadece bekleyen randevular onaylanabilir veya reddedilebilir.");
+
+            randevu.Durum = yeniDurum;
+            await _context.SaveChangesAsync();
+
+            return IslemSonucu.Tamam(basariMesaji);
+        }
+
+        // Muayene notu girilebilir mi?
+        // Onaylanmış ve saati gelmiş randevuya ilk not girilir,
+        // tamamlanmış randevunun notu sonradan düzeltilebilir.
+        public static bool MuayeneNotuGirilebilirMi(Randevu randevu) =>
+            randevu.Durum == RandevuDurumu.Tamamlandi ||
+            (randevu.Durum == RandevuDurumu.Onaylandi &&
+             randevu.RandevuTarihi <= DateTime.Now);
+
+        // Muayene notunu kaydeder ve randevuyu "Tamamlandı" yapar.
+        public async Task<IslemSonucu> MuayeneNotuKaydet(
+            int randevuId,
+            string kullaniciId,
+            bool adminMi,
+            string? not)
+        {
+            var randevu = await YonetilebilirRandevular(kullaniciId, adminMi)
+                .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+            if (randevu == null)
+                return IslemSonucu.Bulunamadi();
+
+            if (!MuayeneNotuGirilebilirMi(randevu))
+                return IslemSonucu.Hata(
+                    "Muayene notu sadece onaylanmış ve saati gelmiş " +
+                    "randevulara girilebilir.");
+
+            not = not?.Trim();
+
+            if (string.IsNullOrWhiteSpace(not))
+                return IslemSonucu.Hata("Muayene notu boş olamaz.");
+
+            if (not.Length > 2000)
+                return IslemSonucu.Hata(
+                    "Muayene notu en fazla 2000 karakter olabilir.");
+
+            randevu.MuayeneNotu = not;
+            randevu.Durum = RandevuDurumu.Tamamlandi;
+            await _context.SaveChangesAsync();
+
+            return IslemSonucu.Tamam("Muayene notu kaydedildi.");
+        }
+
         // Verilen gün için, hizmet süresinin sığdığı
         // aday başlangıç saatlerini listeler.
         public async Task<List<DateTime>> UygunSaatler(
@@ -215,5 +320,19 @@ namespace VeterinerKlinik.Web.Services
 
             return sonuc;
         }
+    }
+
+    // Servis işlemlerinin sonucu: MVC, API ve MCP aynı sonucu
+    // kendi biçimine çevirir (TempData, HTTP kodu, araç cevabı).
+    public record IslemSonucu(bool Basarili, bool BulunamadiMi, string Mesaj)
+    {
+        public static IslemSonucu Tamam(string mesaj) =>
+            new(true, false, mesaj);
+
+        public static IslemSonucu Hata(string mesaj) =>
+            new(false, false, mesaj);
+
+        public static IslemSonucu Bulunamadi() =>
+            new(false, true, "Randevu bulunamadı.");
     }
 }

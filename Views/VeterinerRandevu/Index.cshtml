@@ -1,0 +1,155 @@
+@model List<VeterinerKlinik.Web.Models.Randevu>
+@using VeterinerKlinik.Web.Controllers
+@using VeterinerKlinik.Web.Models
+@using VeterinerKlinik.Web.Services
+
+@{
+    ViewData["Title"] = "Randevu Yönetimi";
+    var seciliDurum = ViewBag.SeciliDurum as RandevuDurumu?;
+    bool adminMi = ViewBag.AdminMi == true;
+
+    var filtreler = new (RandevuDurumu? Durum, string Ad)[]
+    {
+        (null, "Tümü"),
+        (RandevuDurumu.Bekliyor, "Bekleyen"),
+        (RandevuDurumu.Onaylandi, "Onaylanan"),
+        (RandevuDurumu.Tamamlandi, "Tamamlanan"),
+        (RandevuDurumu.Reddedildi, "Reddedilen"),
+        (RandevuDurumu.IptalEdildi, "İptal Edilen")
+    };
+}
+
+<div class="container mt-4">
+
+    <div class="mb-4">
+        <h2>Randevu Yönetimi</h2>
+        <p class="text-muted mb-0">
+            @(adminMi
+                ? "Tüm veterinerlerin randevuları"
+                : "Size ait randevular: onaylayın, reddedin veya muayene notu girin.")
+        </p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <!-- Durum filtresi -->
+    <div class="btn-group mb-3 flex-wrap" role="group">
+        @foreach (var f in filtreler)
+        {
+            <a asp-action="Index"
+               asp-route-durum="@f.Durum"
+               class="btn btn-sm @(seciliDurum == f.Durum ? "btn-primary" : "btn-outline-primary")">
+                @f.Ad
+            </a>
+        }
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info mb-0">
+                    Bu filtrede randevu bulunmuyor.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Hayvan</th>
+                                <th>Hizmet</th>
+                                @if (adminMi)
+                                {
+                                    <th>Veteriner</th>
+                                }
+                                <th>Durum</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model)
+                            {
+                                var renk = r.Durum switch
+                                {
+                                    RandevuDurumu.Bekliyor => "bg-warning text-dark",
+                                    RandevuDurumu.Onaylandi => "bg-success",
+                                    RandevuDurumu.Tamamlandi => "bg-primary",
+                                    _ => "bg-secondary"
+                                };
+
+                                <tr>
+                                    <td>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@r.EvcilHayvan.Ad <small class="text-muted">(@r.EvcilHayvan.Tur)</small></td>
+                                    <td>@r.Hizmet.Ad (@r.SureDakika dk)</td>
+                                    @if (adminMi)
+                                    {
+                                        <td>@r.Veteriner.Ad @r.Veteriner.Soyad</td>
+                                    }
+                                    <td>
+                                        <span class="badge @renk">
+                                            @RandevuController.DurumAdi(r.Durum)
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+
+                                        @if (r.Durum == RandevuDurumu.Bekliyor)
+                                        {
+                                            <form asp-action="Onayla" asp-route-id="@r.Id"
+                                                  method="post" class="d-inline">
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success">
+                                                    Onayla
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="Reddet" asp-route-id="@r.Id"
+                                                  method="post" class="d-inline"
+                                                  onsubmit="return confirm('Randevuyu reddetmek istediğinize emin misiniz?');">
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                    Reddet
+                                                </button>
+                                            </form>
+                                        }
+
+                                        @if (RandevuService.MuayeneNotuGirilebilirMi(r))
+                                        {
+                                            <a asp-action="MuayeneNotu" asp-route-id="@r.Id"
+                                               class="btn btn-sm btn-outline-primary">
+                                                @(r.Durum == RandevuDurumu.Tamamlandi
+                                                    ? "Notu Düzenle"
+                                                    : "Muayene Notu Gir")
+                                            </a>
+                                        }
+
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>

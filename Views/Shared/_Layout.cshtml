@@ -43,6 +43,17 @@
             </li>
         }
 
+        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+        {
+            <li class="nav-item">
+                <a class="nav-link"
+                   asp-controller="VeterinerRandevu"
+                   asp-action="Index">
+                    Randevu Yönetimi
+                </a>
+            </li>
+        }
+
         @if (User.IsInRole("Uye"))
         {
             <li class="nav-item">

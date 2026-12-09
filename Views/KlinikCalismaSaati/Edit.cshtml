@@ -1,0 +1,50 @@
+@model VeterinerKlinik.Web.Models.KlinikCalismaSaati
+@using VeterinerKlinik.Web.Controllers
+
+@{
+    ViewData["Title"] = "Çalışma Saatini Düzenle";
+}
+
+<div class="container mt-4" style="max-width: 520px;">
+
+    <h2 class="mb-1">@VeterinerMusaitlikController.GunAdi(Model.Gun)</h2>
+    <p class="text-muted">Klinik çalışma saatini düzenle</p>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            <form asp-action="Edit" method="post">
+
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <input type="hidden" asp-for="Gun" />
+
+                <div class="form-check mb-3">
+                    <input asp-for="Kapali" class="form-check-input" />
+                    <label asp-for="Kapali" class="form-check-label">
+                        Klinik bu gün kapalı
+                    </label>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col">
+                        <label asp-for="AcilisSaati" class="form-label">Açılış</label>
+                        <input asp-for="AcilisSaati" type="time" class="form-control" />
+                        <span asp-validation-for="AcilisSaati" class="text-danger"></span>
+                    </div>
+                    <div class="col">
+                        <label asp-for="KapanisSaati" class="form-label">Kapanış</label>
+                        <input asp-for="KapanisSaati" type="time" class="form-control" />
+                        <span asp-validation-for="KapanisSaati" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>

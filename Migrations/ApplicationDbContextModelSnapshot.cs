@@ -312,6 +312,32 @@ namespace VeterinerKlinik.Web.Migrations
                     b.ToTable("Hizmetler");
                 });
 
+            modelBuilder.Entity("VeterinerKlinik.Web.Models.KlinikCalismaSaati", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("AcilisSaati")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Gun")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Kapali")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("KapanisSaati")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Gun")
+                        .IsUnique();
+
+                    b.ToTable("KlinikCalismaSaatleri");
+                });
+
             modelBuilder.Entity("VeterinerKlinik.Web.Models.Randevu", b =>
                 {
                     b.Property<int>("Id")

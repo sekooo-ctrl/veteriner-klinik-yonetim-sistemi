@@ -1,0 +1,87 @@
+@model DayOfWeek[]
+@using VeterinerKlinik.Web.Controllers
+@using VeterinerKlinik.Web.Models
+
+@{
+    ViewData["Title"] = "Klinik Çalışma Saatleri";
+    var kayitlar = ViewBag.Kayitlar as Dictionary<DayOfWeek, KlinikCalismaSaati>
+        ?? new Dictionary<DayOfWeek, KlinikCalismaSaati>();
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Klinik Çalışma Saatleri</h2>
+            <p class="text-muted mb-0">
+                Kliniğin genel açılış ve kapanış saatleri.
+                Randevular bu saatlerin dışına taşamaz.
+            </p>
+        </div>
+
+        <a asp-controller="Admin" asp-action="Index"
+           class="btn btn-outline-secondary">
+            Panele Dön
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Gün</th>
+                        <th>Durum</th>
+                        <th>Saatler</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var gun in Model)
+                    {
+                        kayitlar.TryGetValue(gun, out var kayit);
+
+                        <tr>
+                            <td>@VeterinerMusaitlikController.GunAdi(gun)</td>
+                            <td>
+                                @if (kayit == null)
+                                {
+                                    <span class="badge bg-light text-dark">Tanımlanmadı</span>
+                                }
+                                else if (kayit.Kapali)
+                                {
+                                    <span class="badge bg-secondary">Kapalı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Açık</span>
+                                }
+                            </td>
+                            <td>
+                                @if (kayit != null && !kayit.Kapali)
+                                {
+                                    <span>@kayit.AcilisSaati.ToString("HH:mm") - @kayit.KapanisSaati.ToString("HH:mm")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-gun="@gun"
+                                   class="btn btn-outline-primary btn-sm">
+                                    Düzenle
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

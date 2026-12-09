@@ -132,52 +132,29 @@ namespace VeterinerKlinik.Web.Controllers
             ModelState.Remove(nameof(Randevu.SureDakika));
             ModelState.Remove(nameof(Randevu.Ucret));
 
-            // Üye sadece KENDİ hayvanı için randevu alabilir (SahipId kontrolü)
-            bool hayvanBenim = await _context.EvcilHayvanlar
-                .AnyAsync(h =>
-                    h.Id == model.EvcilHayvanId &&
-                    h.SahipId == kullaniciId);
-
-            if (!hayvanBenim)
-            {
-                ModelState.AddModelError(
-                    nameof(Randevu.EvcilHayvanId),
-                    "Geçerli bir evcil hayvan seçiniz.");
-            }
-
-            // Bütün iş kuralları serviste: hizmet, çalışma saati, çakışma
-            if (ModelState.IsValid)
-            {
-                var hata = await _randevuService.UygunlukHatasi(
-                    model.VeterinerId,
-                    model.HizmetId,
-                    model.RandevuTarihi);
-
-                if (hata != null)
-                    ModelState.AddModelError(string.Empty, hata);
-            }
-
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid || kullaniciId == null)
             {
                 await ListeleriYukle();
                 return View(model);
             }
 
-            // Süre ve ücret o anki hizmetten kopyalanır;
-            // hizmet sonradan değişse de randevu etkilenmez
-            var hizmet = await _context.Hizmetler
-                .AsNoTracking()
-                .FirstAsync(h => h.Id == model.HizmetId);
+            // Bütün iş kuralları serviste: hayvan sahipliği, hizmet,
+            // çalışma saati, çakışma. MCP aracı da aynı metodu kullanır.
+            var (sonuc, _) = await _randevuService.RandevuOlustur(
+                kullaniciId,
+                model.EvcilHayvanId,
+                model.VeterinerId,
+                model.HizmetId,
+                model.RandevuTarihi);
 
-            model.SureDakika = hizmet.SureDakika;
-            model.Ucret = hizmet.Ucret;
-            model.Durum = RandevuDurumu.Bekliyor;
+            if (!sonuc.Basarili)
+            {
+                ModelState.AddModelError(string.Empty, sonuc.Mesaj);
+                await ListeleriYukle();
+                return View(model);
+            }
 
-            _context.Randevular.Add(model);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] =
-                "Randevu talebiniz alındı. Veteriner onayı bekleniyor.";
+            TempData["Success"] = sonuc.Mesaj;
 
             return RedirectToAction(nameof(Index));
         }

@@ -163,6 +163,57 @@ namespace VeterinerKlinik.Web.Services
         }
 
         // ---------------------------------------------------------
+        // Randevu oluşturma (MVC formu ve MCP aracı birlikte kullanır)
+        // ---------------------------------------------------------
+
+        // Üyenin kendi hayvanı için "Bekliyor" durumunda randevu oluşturur.
+        // Uygun değilse nedenini Hata mesajında döner.
+        public async Task<(IslemSonucu Sonuc, Randevu? Randevu)> RandevuOlustur(
+            string kullaniciId,
+            int evcilHayvanId,
+            int veterinerId,
+            int hizmetId,
+            DateTime baslangic)
+        {
+            // Üye sadece KENDİ hayvanı için randevu alabilir
+            bool hayvanBenim = await _context.EvcilHayvanlar
+                .AnyAsync(h =>
+                    h.Id == evcilHayvanId &&
+                    h.SahipId == kullaniciId);
+
+            if (!hayvanBenim)
+                return (IslemSonucu.Hata("Geçerli bir evcil hayvan seçiniz."), null);
+
+            var hata = await UygunlukHatasi(veterinerId, hizmetId, baslangic);
+
+            if (hata != null)
+                return (IslemSonucu.Hata(hata), null);
+
+            // Süre ve ücret o anki hizmetten kopyalanır;
+            // hizmet sonradan değişse de randevu etkilenmez
+            var hizmet = await _context.Hizmetler
+                .AsNoTracking()
+                .FirstAsync(h => h.Id == hizmetId);
+
+            var randevu = new Randevu
+            {
+                EvcilHayvanId = evcilHayvanId,
+                VeterinerId = veterinerId,
+                HizmetId = hizmetId,
+                RandevuTarihi = baslangic,
+                SureDakika = hizmet.SureDakika,
+                Ucret = hizmet.Ucret,
+                Durum = RandevuDurumu.Bekliyor
+            };
+
+            _context.Randevular.Add(randevu);
+            await _context.SaveChangesAsync();
+
+            return (IslemSonucu.Tamam(
+                "Randevu talebiniz alındı. Veteriner onayı bekleniyor."), randevu);
+        }
+
+        // ---------------------------------------------------------
         // Onay / red / muayene notu
         // ---------------------------------------------------------
 

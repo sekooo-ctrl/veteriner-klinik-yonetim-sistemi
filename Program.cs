@@ -19,6 +19,15 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Randevu iş kuralları (MVC, API ve MCP aynı servisi kullanır)
 builder.Services.AddScoped<RandevuService>();
 
+// MCP sunucusu: yapay zekâ asistanlarının çağırabileceği araçlar
+// (Mcp/VeterinerKlinikAraclari.cs). Stateless mod: her araç çağrısı
+// ayrı bir HTTP isteğidir, böylece giriş yapan kullanıcı her istekte bilinir.
+builder.Services.AddHttpContextAccessor();
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithToolsFromAssembly();
+
 // Identity kullanıcı ve rol yönetimi
 builder.Services
     .AddIdentity<IdentityUser, IdentityRole>(options =>
@@ -87,6 +96,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}"
 );
+
+// MCP ucu: http://localhost:5090/mcp
+app.MapMcp("/mcp");
 
 // Başlangıçta kullanıcı rollerini ve Admin hesabını oluştur
 using (var scope = app.Services.CreateScope())

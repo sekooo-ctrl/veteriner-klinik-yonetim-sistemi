@@ -124,6 +124,36 @@ namespace VeterinerKlinik.Web.Services
             return randevular.Any(r => Cakisiyor(baslangic, bitis, r));
         }
 
+        // ---------------------------------------------------------
+        // Klinik çalışma saatleri (admin, KlinikCalismaSaati ekranından girer)
+        // ---------------------------------------------------------
+
+        // Verilen günün klinik saati kaydı; admin o günü hiç
+        // tanımlamadıysa null döner (o zaman klinik kısıtı uygulanmaz).
+        private async Task<KlinikCalismaSaati?> GununKlinikSaati(DayOfWeek gun)
+        {
+            return await _context.KlinikCalismaSaatleri
+                .AsNoTracking()
+                .FirstOrDefaultAsync(k => k.Gun == gun);
+        }
+
+        // Randevu (başlangıç - bitiş) kliniğin o günkü açık saatleri
+        // içinde mi? Kayıt yoksa kısıt yok; kapalı günde hiçbir saat olmaz.
+        private static bool KlinikSaatiIcindeMi(
+            KlinikCalismaSaati? klinikSaati,
+            DateTime baslangic,
+            DateTime bitis)
+        {
+            if (klinikSaati == null)
+                return true;
+
+            if (klinikSaati.Kapali)
+                return false;
+
+            return klinikSaati.AcilisSaati <= TimeOnly.FromDateTime(baslangic) &&
+                   TimeOnly.FromDateTime(bitis) <= klinikSaati.KapanisSaati;
+        }
+
         // Randevu alınabilir mi?
         // Uygun değilse kullanıcıya gösterilecek hata mesajını,
         // uygunsa null döner.
@@ -144,6 +174,23 @@ namespace VeterinerKlinik.Web.Services
 
             if (!await HizmetiVeriyorMu(veterinerId, hizmetId))
                 return "Seçilen veteriner bu hizmeti vermiyor.";
+
+            // Önce kliniğin kendisi açık mı? (veterinerden bağımsız)
+            var klinikSaati = await GununKlinikSaati(baslangic.DayOfWeek);
+
+            if (klinikSaati?.Kapali == true)
+                return "Klinik bu gün kapalıdır.";
+
+            if (!KlinikSaatiIcindeMi(
+                    klinikSaati,
+                    baslangic,
+                    baslangic.AddMinutes(hizmet.SureDakika)))
+            {
+                return "Seçilen saat, kliniğin çalışma saatleri " +
+                       $"({klinikSaati!.AcilisSaati:HH\\:mm} - " +
+                       $"{klinikSaati.KapanisSaati:HH\\:mm}) dışında kalıyor " +
+                       "(hizmet süresi dahil).";
+            }
 
             if (!await CalismaSaatiIcindeMi(
                     veterinerId, baslangic, hizmet.SureDakika))
@@ -337,6 +384,12 @@ namespace VeterinerKlinik.Web.Services
                 return sonuc;
             }
 
+            // Klinik o gün kapalıysa hiç saat yok
+            var klinikSaati = await GununKlinikSaati(tarih.DayOfWeek);
+
+            if (klinikSaati?.Kapali == true)
+                return sonuc;
+
             var araliklar = await _context.VeterinerMusaitlikleri
                 .AsNoTracking()
                 .Where(m =>
@@ -358,11 +411,14 @@ namespace VeterinerKlinik.Web.Services
                 {
                     var adayBitis = aday.AddMinutes(hizmet.SureDakika);
 
-                    // Geçmiş saatleri ve dolu saatleri gösterme
+                    // Geçmiş, dolu ve klinik saatleri dışındaki saatleri gösterme
                     bool dolu = randevular.Any(r =>
                         Cakisiyor(aday, adayBitis, r));
 
-                    if (aday > DateTime.Now && !dolu)
+                    bool klinikAcik = KlinikSaatiIcindeMi(
+                        klinikSaati, aday, adayBitis);
+
+                    if (aday > DateTime.Now && !dolu && klinikAcik)
                         sonuc.Add(aday);
 
                     aday = aday.AddMinutes(SaatAdimiDakika);

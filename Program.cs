@@ -1,7 +1,9 @@
 
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
+using VeterinerKlinik.Web.Mcp;
 using VeterinerKlinik.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +25,7 @@ builder.Services.AddScoped<RandevuService>();
 // (Mcp/VeterinerKlinikAraclari.cs). Stateless mod: her araç çağrısı
 // ayrı bir HTTP isteğidir, böylece giriş yapan kullanıcı her istekte bilinir.
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<McpAnahtarService>();
 builder.Services
     .AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)
@@ -43,6 +46,22 @@ builder.Services
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
+
+// MCP ucu çerez değil, üyenin kendi anahtarıyla korunur:
+// "Authorization: Bearer vk_..." (Mcp/McpAnahtarDogrulayici.cs)
+builder.Services
+    .AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAnahtarDogrulayici>(
+        McpAnahtarDogrulayici.SemaAdi, null);
+
+builder.Services.AddAuthorization(options =>
+{
+    // Sadece geçerli anahtarı olan ÜYELER MCP araçlarını kullanabilir
+    options.AddPolicy("McpUye", policy => policy
+        .AddAuthenticationSchemes(McpAnahtarDogrulayici.SemaAdi)
+        .RequireAuthenticatedUser()
+        .RequireRole("Uye"));
+});
 
 // Yetkisiz kullanıcıları giriş ekranına yönlendir
 builder.Services.ConfigureApplicationCookie(options =>
@@ -98,7 +117,7 @@ app.MapControllerRoute(
 );
 
 // MCP ucu: http://localhost:5090/mcp
-app.MapMcp("/mcp");
+app.MapMcp("/mcp").RequireAuthorization("McpUye");
 
 // Başlangıçta kullanıcı rollerini ve Admin hesabını oluştur
 using (var scope = app.Services.CreateScope())

@@ -1,0 +1,95 @@
+@using VeterinerKlinik.Web.Services
+
+@{
+    ViewData["Title"] = "Yapay Zekâ Asistanı";
+    var durum = ViewBag.Durum as McpAnahtarDurumu;
+    var yeniAnahtar = ViewBag.YeniAnahtar as string;
+    string mcpAdresi = ViewBag.McpAdresi;
+}
+
+<div class="container mt-4" style="max-width: 760px;">
+
+    <h2>Yapay Zekâ Asistanı (MCP)</h2>
+    <p class="text-muted">
+        Claude Desktop, VS Code gibi bir asistanı hesabınıza bağlayarak
+        "Pamuk'un bir sonraki aşısı ne zaman?" diye sorabilir veya
+        randevu talebi oluşturabilirsiniz. Asistan sadece sizin
+        hayvanlarınızın ve randevularınızın bilgisine erişir.
+    </p>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (yeniAnahtar != null)
+    {
+        <div class="alert alert-warning">
+            <strong>Anahtarınız oluşturuldu.</strong>
+            Bu anahtar sadece şimdi gösteriliyor; kopyalayıp güvenli bir yere kaydedin.
+            <div class="input-group mt-2">
+                <input id="anahtar" type="text" class="form-control font-monospace"
+                       value="@yeniAnahtar" readonly />
+                <button type="button" class="btn btn-outline-secondary"
+                        onclick="navigator.clipboard.writeText(document.getElementById('anahtar').value); this.innerText='Kopyalandı';">
+                    Kopyala
+                </button>
+            </div>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5>Erişim anahtarı</h5>
+
+            @if (durum == null)
+            {
+                <p class="mb-3">Henüz bir anahtarınız yok.</p>
+
+                <form asp-action="Olustur" method="post">
+                    <button type="submit" class="btn btn-primary">Anahtar Oluştur</button>
+                </form>
+            }
+            else
+            {
+                <p class="mb-3">
+                    Aktif anahtarınız var.
+                    <br />
+                    <small class="text-muted">
+                        Oluşturulma: @durum.OlusturmaTarihi?.ToString("dd.MM.yyyy HH:mm")
+                        ·
+                        Son kullanım: @(durum.SonKullanim?.ToString("dd.MM.yyyy HH:mm") ?? "henüz kullanılmadı")
+                    </small>
+                </p>
+
+                <div class="d-flex gap-2">
+                    <form asp-action="Olustur" method="post"
+                          onsubmit="return confirm('Yeni anahtar oluşturulunca eskisi çalışmaz. Devam edilsin mi?');">
+                        <button type="submit" class="btn btn-outline-primary">Yeni Anahtar Oluştur</button>
+                    </form>
+
+                    <form asp-action="Sil" method="post"
+                          onsubmit="return confirm('Anahtar iptal edilsin mi?');">
+                        <button type="submit" class="btn btn-outline-danger">Anahtarı İptal Et</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <h5>Asistanı bağlama</h5>
+            <p class="mb-2">Asistanınıza şu bilgileri girin:</p>
+            <ul>
+                <li>Sunucu adresi: <code>@mcpAdresi</code></li>
+                <li>Bağlantı türü: <code>Streamable HTTP</code></li>
+                <li>Başlık: <code>Authorization: Bearer &lt;anahtarınız&gt;</code></li>
+            </ul>
+            <p class="small text-muted mb-0">
+                Araçlar: hizmetleri_listele, uygun_saatler, asi_takvimi, randevu_olustur.
+            </p>
+        </div>
+    </div>
+
+</div>

@@ -1,9 +1,9 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VeterinerKlinik.Web</title>
+    <title>@ViewData["Title"] - Veteriner Kliniği</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -11,110 +11,82 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VeterinerKlinik.Web</a>
+                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">
+                    Veteriner Kliniği
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                        aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
+
+                    @* Sol menü: herkes Ana Sayfa'yı, her rol kendi sayfalarını görür *@
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+
+                        @if (User.IsInRole("Uye"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AsiKaydi" asp-action="Index">Aşılar</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Randevu" asp-action="Create">Randevu Al</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="McpAnahtar" asp-action="Index">Asistan</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="VeterinerRandevu" asp-action="Index">Randevu Yönetimi</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+                            </li>
+                        }
                     </ul>
 
-<ul class="navbar-nav ms-auto align-items-center">
-
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        @if (User.IsInRole("Admin"))
-        {
-            <li class="nav-item">
-                <a class="nav-link"
-                   asp-controller="Admin"
-                   asp-action="Index">
-                    Admin Paneli
-                </a>
-            </li>
-        }
-
-        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
-        {
-            <li class="nav-item">
-                <a class="nav-link"
-                   asp-controller="VeterinerRandevu"
-                   asp-action="Index">
-                    Randevu Yönetimi
-                </a>
-            </li>
-        }
-
-        @if (User.IsInRole("Uye"))
-        {
-            <li class="nav-item">
-                <a class="nav-link"
-                   asp-controller="Randevu"
-                   asp-action="Create">
-                    Randevu Al
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link"
-                   asp-controller="Randevu"
-                   asp-action="Index">
-                    Randevularım
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link"
-                   asp-controller="McpAnahtar"
-                   asp-action="Index">
-                    Asistan
-                </a>
-            </li>
-        }
-
-        <li class="nav-item">
-            <span class="nav-link">
-                @User.Identity.Name
-            </span>
-        </li>
-
-        <li class="nav-item">
-            <form asp-controller="Account"
-                  asp-action="Logout"
-                  method="post">
-                <button type="submit"
-                        class="btn btn-outline-danger btn-sm ms-2">
-                    Çıkış Yap
-                </button>
-            </form>
-        </li>
-    }
-    else
-    {
-        <li class="nav-item">
-            <a class="nav-link"
-               asp-controller="Account"
-               asp-action="Login">
-                Giriş Yap
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a class="btn btn-primary btn-sm ms-2"
-               asp-controller="Account"
-               asp-action="Register">
-                Kayıt Ol
-            </a>
-        </li>
-    }
-</ul>
+                    @* Sağ menü: hesap işlemleri *@
+                    <ul class="navbar-nav ms-auto align-items-lg-center">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <span class="nav-link text-muted">@User.Identity.Name</span>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm ms-lg-2">
+                                        Çıkış Yap
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm ms-lg-2" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+                            </li>
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>
@@ -127,7 +99,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - VeterinerKlinik.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            &copy; 2026 - Veteriner Kliniği Yönetim Sistemi
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

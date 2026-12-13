@@ -1,8 +1,167 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model VeterinerKlinik.Web.ViewModels.AnaSayfaViewModel
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var bugun = VeterinerKlinik.Web.Controllers.VeterinerMusaitlikController
+        .GunAdi(DateTime.Today.DayOfWeek);
+
+    // Telefon bağlantısı için boşluksuz numara
+    var telefonLink = "tel:" + Model.Telefon.Replace(" ", string.Empty);
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container mt-4">
+
+    @* Giriş bölümü *@
+    <div class="p-4 p-md-5 mb-4 bg-light rounded-4">
+        <h1 class="fw-bold">@Model.KlinikAdi</h1>
+        <p class="lead text-muted mb-4">
+            Evcil hayvanınız için muayene, aşı ve tedavi randevusunu
+            çevrimiçi alın; aşı geçmişini ve randevularınızı tek yerden takip edin.
+        </p>
+
+        @if (User.IsInRole("Uye"))
+        {
+            <a asp-controller="Randevu" asp-action="Create"
+               class="btn btn-primary btn-lg">
+                Randevu Al
+            </a>
+        }
+        else if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-controller="Account" asp-action="Register"
+               class="btn btn-primary btn-lg">
+                Randevu Al
+            </a>
+            <a asp-controller="Account" asp-action="Login"
+               class="btn btn-outline-secondary btn-lg ms-2">
+                Giriş Yap
+            </a>
+            <p class="small text-muted mt-2 mb-0">
+                Randevu almak için üye olmanız gerekir.
+            </p>
+        }
+    </div>
+
+    <div class="row g-4">
+
+        @* Çalışma saatleri *@
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <h4 class="mb-3">Çalışma Saatleri</h4>
+
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            @foreach (var satir in Model.CalismaSaatleri)
+                            {
+                                <tr class="@(satir.Gun == bugun ? "fw-bold" : "")">
+                                    <td>@satir.Gun</td>
+                                    <td class="text-end">@satir.Saatler</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        @* İletişim *@
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <h4 class="mb-3">İletişim</h4>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Adres))
+                    {
+                        <p class="mb-2">
+                            <span class="text-muted">Adres:</span>
+                            <span>@Model.Adres</span>
+                        </p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Telefon))
+                    {
+                        <p class="mb-2">
+                            <span class="text-muted">Telefon:</span>
+                            <a href="@telefonLink">@Model.Telefon</a>
+                        </p>
+                    }
+
+                    <p class="text-muted small mb-0">
+                        Randevu saatleri hem kliniğin hem de veterinerin
+                        çalışma saatlerine göre belirlenir.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @* Hizmetler *@
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <h4 class="mb-3">Hizmetlerimiz</h4>
+
+                    @if (!Model.Hizmetler.Any())
+                    {
+                        <p class="text-muted mb-0">Henüz hizmet eklenmedi.</p>
+                    }
+                    else
+                    {
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Hizmet</th>
+                                    <th>Süre</th>
+                                    <th class="text-end">Ücret</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var h in Model.Hizmetler)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span>@h.Ad</span>
+                                            @if (!string.IsNullOrWhiteSpace(h.Aciklama))
+                                            {
+                                                <div class="small text-muted">@h.Aciklama</div>
+                                            }
+                                        </td>
+                                        <td><span>@h.SureDakika dk</span></td>
+                                        <td class="text-end"><span>@h.Ucret.ToString("N2") ₺</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Veterinerler *@
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <h4 class="mb-3">Veterinerlerimiz</h4>
+
+                    @if (!Model.Veterinerler.Any())
+                    {
+                        <p class="text-muted mb-0">Henüz veteriner eklenmedi.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var v in Model.Veterinerler)
+                            {
+                                <li class="mb-2">
+                                    <div class="fw-semibold"><span>@v.Ad @v.Soyad</span></div>
+                                    <div class="small text-muted">@v.UzmanlikAlani</div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
 </div>

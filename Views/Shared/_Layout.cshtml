@@ -1,9 +1,14 @@
-﻿<!DOCTYPE html>
+﻿@inject IConfiguration Ayarlar
+@{
+    // Klinik adı kodda değil, appsettings.json "Klinik:Ad" ayarında
+    var klinikAdi = Ayarlar["Klinik:Ad"] ?? "Veteriner Kliniği";
+}
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Veteriner Kliniği</title>
+    <title>@ViewData["Title"] - @klinikAdi</title>
     <script type="importmap"></script>
     <link rel="icon" type="image/svg+xml" href="~/img/logo.svg" />
 
@@ -23,7 +28,7 @@
             <div class="container-fluid">
                 <a class="navbar-brand fw-bold d-flex align-items-center" asp-controller="Home" asp-action="Index">
                     <img src="~/img/logo.svg" alt="" />
-                    <span>Veteriner Kliniği</span>
+                    <span>@klinikAdi</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Menüyü aç/kapat">
@@ -108,7 +113,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - Veteriner Kliniği Yönetim Sistemi
+            &copy; 2026 - @klinikAdi
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

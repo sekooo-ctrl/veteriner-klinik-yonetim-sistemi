@@ -98,6 +98,12 @@ body {
   margin-right: 0.3rem;
 }
 
+/* Orta genişlikte menü yazıları ("Ana Sayfa") iki satıra bölünmesin */
+.navbar .nav-link,
+.navbar .btn {
+  white-space: nowrap;
+}
+
 /* ---------- Kartlar, tablolar, formlar ---------- */
 .card {
   border: 0;

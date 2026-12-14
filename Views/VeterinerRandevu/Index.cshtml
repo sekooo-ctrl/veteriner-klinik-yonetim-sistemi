@@ -109,18 +109,25 @@
                                         <span class="badge @renk">
                                             @RandevuController.DurumAdi(r.Durum)
                                         </span>
+                                        @if (RandevuService.SaatiGectiMi(r))
+                                        {
+                                            <span class="badge bg-danger ms-1">Saati geçti</span>
+                                        }
                                     </td>
                                     <td class="text-end">
 
                                         @if (r.Durum == RandevuDurumu.Bekliyor)
                                         {
-                                            <form asp-action="Onayla" asp-route-id="@r.Id"
-                                                  method="post" class="d-inline">
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-success">
-                                                    Onayla
-                                                </button>
-                                            </form>
+                                            if (!RandevuService.SaatiGectiMi(r))
+                                            {
+                                                <form asp-action="Onayla" asp-route-id="@r.Id"
+                                                      method="post" class="d-inline">
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-success">
+                                                        Onayla
+                                                    </button>
+                                                </form>
+                                            }
 
                                             <form asp-action="Reddet" asp-route-id="@r.Id"
                                                   method="post" class="d-inline"

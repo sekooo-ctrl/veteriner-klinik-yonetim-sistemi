@@ -1,6 +1,7 @@
 @model List<VeterinerKlinik.Web.Models.Randevu>
 @using VeterinerKlinik.Web.Controllers
 @using VeterinerKlinik.Web.Models
+@using VeterinerKlinik.Web.Services
 
 @{
     ViewData["Title"] = "Randevularım";
@@ -27,7 +28,11 @@
     }
     else
     {
-        <table class="table table-striped align-middle">
+        <div class="card">
+            <div class="card-body p-4">
+                @* Telefonda tablo sayfadan taşmasın, yana kaysın *@
+                <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
             <thead>
                 <tr>
                     <th>Tarih</th>
@@ -61,6 +66,10 @@
                             <span class="badge @renk">
                                 @RandevuController.DurumAdi(r.Durum)
                             </span>
+                            @if (RandevuService.SaatiGectiMi(r))
+                            {
+                                <span class="badge bg-danger ms-1">Saati geçti</span>
+                            }
                         </td>
                         <td>
                             @if (RandevuController.IptalEdilebilirMi(r))
@@ -77,5 +86,8 @@
                 }
             </tbody>
         </table>
+                </div>
+            </div>
+        </div>
     }
 </div>

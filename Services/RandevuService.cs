@@ -317,11 +317,22 @@ namespace VeterinerKlinik.Web.Services
                 return IslemSonucu.Hata(
                     "Sadece bekleyen randevular onaylanabilir veya reddedilebilir.");
 
+            // Saati geçmiş bir randevuyu onaylamak anlamsız; sadece reddedilebilir
+            if (yeniDurum == RandevuDurumu.Onaylandi && SaatiGectiMi(randevu))
+                return IslemSonucu.Hata(
+                    "Saati geçmiş bir randevu onaylanamaz, sadece reddedilebilir.");
+
             randevu.Durum = yeniDurum;
             await _context.SaveChangesAsync();
 
             return IslemSonucu.Tamam(basariMesaji);
         }
+
+        // Bekleyen ama saati geçmiş randevu (veteriner zamanında onaylamamış).
+        // Ekranlarda "Saati geçti" olarak gösterilir.
+        public static bool SaatiGectiMi(Randevu randevu) =>
+            randevu.Durum == RandevuDurumu.Bekliyor &&
+            randevu.RandevuTarihi <= DateTime.Now;
 
         // Muayene notu girilebilir mi?
         // Onaylanmış ve saati gelmiş randevuya ilk not girilir,

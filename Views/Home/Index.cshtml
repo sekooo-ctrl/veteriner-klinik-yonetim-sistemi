@@ -23,18 +23,18 @@
         {
             <a asp-controller="Randevu" asp-action="Create"
                class="btn btn-primary btn-lg">
-                Randevu Al
+                <i class="bi bi-calendar-plus"></i>Randevu Al
             </a>
         }
         else if (User.Identity?.IsAuthenticated != true)
         {
             <a asp-controller="Account" asp-action="Register"
                class="btn btn-primary btn-lg">
-                Randevu Al
+                <i class="bi bi-calendar-plus"></i>Randevu Al
             </a>
             <a asp-controller="Account" asp-action="Login"
                class="btn btn-outline-secondary btn-lg ms-2">
-                Giriş Yap
+                <i class="bi bi-box-arrow-in-right"></i>Giriş Yap
             </a>
             <p class="small text-muted mt-2 mb-0">
                 Randevu almak için üye olmanız gerekir.

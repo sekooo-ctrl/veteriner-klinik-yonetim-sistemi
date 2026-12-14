@@ -1,5 +1,28 @@
+/* =========================================================
+   Veteriner Kliniği teması
+   Tek ana renk: koyu turkuaz (#0f766e). Bootstrap'in "primary"
+   rengi bu değişkenlerle eziliyor; böylece btn-primary, linkler,
+   form odak çizgileri hep aynı renkte oluyor.
+   ========================================================= */
+:root {
+  --klinik-ana: #0f766e;
+  --klinik-ana-koyu: #0b5d57;
+  --klinik-ana-acik: #e6f4f2;
+  --klinik-zemin: #f6f8f7;
+
+  --bs-primary: var(--klinik-ana);
+  --bs-primary-rgb: 15, 118, 110;
+  --bs-link-color: var(--klinik-ana);
+  --bs-link-color-rgb: 15, 118, 110;
+  --bs-link-hover-color: var(--klinik-ana-koyu);
+  --bs-link-hover-color-rgb: 11, 93, 87;
+  --bs-font-sans-serif: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,24 +31,112 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
 body {
   margin-bottom: 60px;
+  background-color: var(--klinik-zemin);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+/* ---------- Butonlar ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--klinik-ana);
+  --bs-btn-border-color: var(--klinik-ana);
+  --bs-btn-hover-bg: var(--klinik-ana-koyu);
+  --bs-btn-hover-border-color: var(--klinik-ana-koyu);
+  --bs-btn-active-bg: var(--klinik-ana-koyu);
+  --bs-btn-active-border-color: var(--klinik-ana-koyu);
+  --bs-btn-disabled-bg: var(--klinik-ana);
+  --bs-btn-disabled-border-color: var(--klinik-ana);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--klinik-ana);
+  --bs-btn-border-color: var(--klinik-ana);
+  --bs-btn-hover-bg: var(--klinik-ana);
+  --bs-btn-hover-border-color: var(--klinik-ana);
+  --bs-btn-active-bg: var(--klinik-ana-koyu);
+  --bs-btn-active-border-color: var(--klinik-ana-koyu);
+}
+
+.btn i.bi {
+  margin-right: 0.35rem;
+}
+
+/* Klavye ile gezinirken görünen odak halkası da ana renkte */
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--klinik-ana);
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.25);
+}
+
+.form-check-input:checked {
+  background-color: var(--klinik-ana);
+  border-color: var(--klinik-ana);
+}
+
+/* ---------- Üst menü ---------- */
+.navbar-brand img {
+  width: 30px;
+  height: 30px;
+  margin-right: 0.5rem;
+}
+
+.navbar .nav-link {
+  color: #334155;
+  border-radius: 0.5rem;
+  padding-left: 0.75rem !important;
+  padding-right: 0.75rem !important;
+}
+
+.navbar .nav-link:hover {
+  color: var(--klinik-ana);
+  background-color: var(--klinik-ana-acik);
+}
+
+.navbar .nav-link i.bi {
+  margin-right: 0.3rem;
+}
+
+/* ---------- Kartlar, tablolar, formlar ---------- */
+.card {
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.table > thead th {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  border-bottom-width: 1px;
+}
+
+.form-label {
+  font-weight: 600;
+}
+
+/* Ana sayfa giriş bölümü: düz, açık turkuaz zemin */
+.bg-light {
+  background-color: var(--klinik-ana-acik) !important;
+}
+
+/* ---------- Alt bilgi ---------- */
+.footer {
+  background-color: #fff;
+  padding: 1rem 0;
+}
+
+/* ---------- Bootstrap şablonundan kalan form-floating ayarları ---------- */
+.form-floating > .form-control-plaintext::placeholder,
+.form-floating > .form-control::placeholder {
   color: var(--bs-secondary-color);
   text-align: end;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+.form-floating > .form-control-plaintext:focus::placeholder,
+.form-floating > .form-control:focus::placeholder {
   text-align: start;
 }

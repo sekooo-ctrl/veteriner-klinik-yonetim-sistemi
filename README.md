@@ -281,12 +281,114 @@ Ciro yalnızca `Tamamlandi` randevuları sayar; `beklenenCiro` henüz yapılmam�
 veridir.
 
 ## MCP Sunucusu
-Uygulama `/mcp` adresinde bir MCP sunucusu sunar. Üyeler "Asistan" sayfasından
-kişisel anahtar oluşturur; istemci bu anahtarı `Authorization: Bearer vk_...`
-başlığıyla gönderir. Araçlar `Mcp/VeterinerKlinikAraclari.cs` içindedir ve
-randevu kuralları için yine `RandevuService` kullanılır.
+Uygulama `/mcp` adresinde bir MCP (Model Context Protocol) sunucusu sunar.
+Böylece Claude, VS Code gibi bir yapay zekâ asistanı üyenin hesabına
+bağlanıp "Pamuk'un bir sonraki aşısı ne zaman?" gibi soruları cevaplayabilir
+veya randevu talebi oluşturabilir.
 
-<!-- MCP araçlarının listesi ve kurulum adımları bu bölüme eklenecek. -->
+- Paket: `ModelContextProtocol.AspNetCore` (resmi C# SDK), Streamable HTTP, stateless mod
+- Araçlar: `Mcp/VeterinerKlinikAraclari.cs`
+- Kimlik doğrulama: `Mcp/McpAnahtarDogrulayici.cs`, `Services/McpAnahtarService.cs`
+- İş kuralları web arayüzü ve REST API ile aynı: `Services/RandevuService.cs`
+
+### Araçlar
+
+| Araç | Parametreler | Ne yapar | Tür |
+|---|---|---|---|
+| `hizmetleri_listele` | – | Hizmetleri (Id, ad, süre, ücret) ve her hizmeti veren veterinerleri listeler | Okuma |
+| `uygun_saatler` | `hizmetId`, `tarih` (yyyy-MM-dd) | O gün hizmeti verebilecek veterinerleri ve boş başlangıç saatlerini döner | Okuma |
+| `asi_takvimi` | `hayvanAdi` | Üyenin kendi hayvanının geçmiş aşılarını ve yaklaşan/gecikmiş dozlarını döner | Okuma |
+| `randevu_olustur` | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarihSaat` (yyyy-MM-dd HH:mm) | Üyenin hayvanı için `Bekliyor` durumunda randevu talebi oluşturur | **Yazma** |
+
+`randevu_olustur`, web formuyla aynı `RandevuService.RandevuOlustur` metodunu
+kullanır: geçmiş tarih, hizmeti vermeyen veteriner, klinik veya veteriner
+çalışma saati dışı ve çakışma durumlarında randevu oluşmaz, araç nedenini
+açıklayan bir hata döner.
+
+### Yetkilendirme
+- Asistanlar tarayıcı çerezi kullanamadığı için her üye **Asistan** sayfasından
+  kendi anahtarını (`vk_...`) oluşturur. Anahtar yalnızca oluşturulduğu anda
+  bir kez gösterilir.
+- İstemci anahtarı `Authorization: Bearer vk_...` başlığıyla gönderir.
+  Anahtarsız veya geçersiz istek **401** alır. Uç yalnızca `Uye` rolüne açıktır.
+- Veritabanında anahtarın kendisi değil SHA-256 özeti tutulur (Identity'nin
+  `AspNetUserTokens` tablosu, ek migration yok).
+- Araçlar isteği yapan üyenin kimliğiyle çalışır: bir üyenin anahtarıyla başka
+  bir üyenin hayvanı sorgulanırsa "bulunamadı" döner.
+- Anahtar yenilendiğinde veya iptal edildiğinde eskisi hemen geçersiz olur.
+
+### Bağlanma
+
+**1. Anahtar alın:** Siteye üye olarak girin → menüde **Asistan** →
+**Anahtar Oluştur**.
+
+**2a. MCP Inspector ile:**
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Açılan sayfada *Transport Type* olarak `Streamable HTTP`, URL olarak
+`http://localhost:5090/mcp` girin; *Authentication* bölümünde başlık
+`Authorization`, değer `Bearer vk_...` olsun. **Connect → Tools → List Tools**.
+
+**2b. Claude Code (VS Code) ile:**
+
+```bash
+claude mcp add --transport http veteriner-klinik http://localhost:5090/mcp \
+  --header "Authorization: Bearer vk_..."
+```
+
+Ardından Claude'a doğal dille sorulabilir: *"Pamuk'un aşı takvimi nedir?"*,
+*"Pazartesi genel muayene için hangi saatler boş?"*
+
+### Örnek çağrı
+
+```bash
+curl -X POST http://localhost:5090/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "Authorization: Bearer vk_..." \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
+       "params":{"name":"asi_takvimi","arguments":{"hayvanAdi":"Pamuk"}}}'
+```
+
+Aracın döndürdüğü içerik:
+
+```json
+{
+  "hayvan": "Pamuk",
+  "tur": "Kedi",
+  "gecmis": [
+    { "asi": "Kuduz", "yapilmaTarihi": "2025-12-20", "sonrakiDoz": "2026-12-20" },
+    { "asi": "Karma", "yapilmaTarihi": "2025-11-01", "sonrakiDoz": "2026-11-30" }
+  ],
+  "yaklasan": [
+    { "asi": "Karma", "tarih": "2026-11-30", "kalanGun": -15, "gecikmis": true },
+    { "asi": "Kuduz", "tarih": "2026-12-20", "kalanGun": 5, "gecikmis": false }
+  ]
+}
+```
+
+Anahtarsız istek:
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer
+```
+
+### Ekran görüntüleri
+
+MCP Inspector ile `asi_takvimi` aracı: üyenin anahtarıyla bağlanıldı, araç
+Pamuk'un geçmiş aşılarını ve yaklaşan/gecikmiş dozlarını döndürdü.
+
+![MCP Inspector - asi_takvimi](docs/mcp-inspector-asi-takvimi.png)
+
+Veri yazan `randevu_olustur` aracı: Pamuk için `Bekliyor` durumunda randevu
+oluşturuldu; randevu web arayüzündeki "Randevularım" ve veterinerin
+"Randevu Yönetimi" sayfasında da görünür.
+
+![MCP Inspector - randevu_olustur](docs/mcp-inspector-randevu-olustur.png)
 
 ## Proje Durumu
 Web arayüzü, REST API ve MCP sunucusu çalışır durumdadır. Son kontroller ve

@@ -9,7 +9,23 @@ using VeterinerKlinik.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC servisleri
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Boş/hatalı sayı ve tarih alanlarında İngilizce
+    // "The value '' is invalid." yerine Türkçe mesaj göster
+    var mesajlar = options.ModelBindingMessageProvider;
+    mesajlar.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+    mesajlar.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı zorunludur.");
+    mesajlar.SetAttemptedValueIsInvalidAccessor((deger, alan) =>
+        string.IsNullOrWhiteSpace(deger) ? "Bu alan zorunludur." : $"'{deger}' değeri {alan} için geçerli değil.");
+    mesajlar.SetNonPropertyAttemptedValueIsInvalidAccessor(deger =>
+        string.IsNullOrWhiteSpace(deger) ? "Bu alan zorunludur." : $"'{deger}' geçerli bir değer değil.");
+    mesajlar.SetUnknownValueIsInvalidAccessor(alan => $"{alan} için girilen değer geçerli değil.");
+    mesajlar.SetValueIsInvalidAccessor(deger =>
+        string.IsNullOrWhiteSpace(deger) ? "Bu alan zorunludur." : $"'{deger}' geçerli bir değer değil.");
+    mesajlar.SetValueMustBeANumberAccessor(alan => $"{alan} bir sayı olmalıdır.");
+    mesajlar.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan bir sayı olmalıdır.");
+});
 
 // SQLite veritabanı bağlantısı
 builder.Services.AddDbContext<ApplicationDbContext>(options =>

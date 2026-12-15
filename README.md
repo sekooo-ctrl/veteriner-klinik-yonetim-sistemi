@@ -1,5 +1,14 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
+| | 1. Öğrenci | 2. Öğrenci |
+|---|---|---|
+| **Öğrenci No** | B241210085 | B241210065 |
+| **Ad Soyad** | Serkan Osman Çakmak | Melih Eray İğrek |
+| **Ders Grubu** | 1-B | 1-B |
+| **GitHub** | [sekooo-ctrl](https://github.com/sekooo-ctrl) | [Meliheray25](https://github.com/Meliheray25) |
+
+**Proje deposu:** https://github.com/sekooo-ctrl/-veteriner-klinik-yonetim-sistemi
+
 ## Proje Hakkında
 Sakarya Üniversitesi Web Programlama dersi kapsamında
 ASP.NET Core MVC kullanılarak geliştirilen veteriner
@@ -34,11 +43,9 @@ web arayüzü, REST API ve MCP sunucusu tarafından ortak kullanılır.
 
 ## Kurulum
 
-Gerekenler: **.NET 10 SDK** ve EF Core aracı.
+Gerekenler: **.NET 10 SDK**.
 
 ```bash
-dotnet tool install --global dotnet-ef --version 10.0.0
-
 git clone https://github.com/sekooo-ctrl/-veteriner-klinik-yonetim-sistemi
 cd -veteriner-klinik-yonetim-sistemi
 
@@ -46,12 +53,20 @@ cd -veteriner-klinik-yonetim-sistemi
 dotnet user-secrets set "SeedAdmin:Email" "<admin e-postası>"
 dotnet user-secrets set "SeedAdmin:Password" "<şifre>"
 
-dotnet ef database update
 dotnet run
 ```
 
-Uygulama açıldığında roller ve admin hesabı otomatik oluşturulur
+`dotnet run` paketleri indirir, ilk açılışta SQLite veritabanını oluşturup
+bütün migration'ları uygular; roller ve admin hesabı da otomatik oluşturulur
 (`Data/DbInitializer.cs`). Adres: `http://localhost:5090`.
+
+Migration'ları elle uygulamak isterseniz (isteğe bağlı):
+
+```bash
+dotnet tool install --global dotnet-ef --version 10.0.0
+dotnet restore
+dotnet ef database update
+```
 
 Klinik adı, adres ve telefon `appsettings.json` içindeki `Klinik` bölümünden
 okunur ve ana sayfada gösterilir.
@@ -154,6 +169,30 @@ koşulların hepsi sağlanırsa alınabilir:
 Örnek: veteriner 09:00–12:00 çalışıyor, hizmet 45 dakika ve 10:00–10:45 arası
 dolu. 10:30 reddedilir (çakışma), 10:45 kabul edilir, 11:30 reddedilir
 (12:15'te biterdi).
+
+## Ekran Görüntüleri
+
+**Ana sayfa:** klinik bilgileri, çalışma saatleri ve hizmetler.
+
+![Ana sayfa](docs/site-ana-sayfa.png)
+
+![Ana sayfa - hizmetler](docs/site-ana-sayfa-hizmetler.png)
+
+**Randevu Al (üye):** hayvan, hizmet ve veteriner seçilir; uygun saatler
+iş kurallarına göre listelenir.
+
+![Randevu Al](docs/site-randevu-al.png)
+
+**Randevu Yönetimi (veteriner):** veteriner yalnızca kendi randevularını görür;
+onaylar, reddeder ya da muayene notu girer. Saati geçen bekleyen randevular
+işaretlenir.
+
+![Veteriner randevu yönetimi](docs/site-veteriner-randevu.png)
+
+**Yönetim Paneli (admin):** özet sayılar, bu ayın cirosu ve onay bekleyen
+randevular.
+
+![Yönetim paneli](docs/site-admin-paneli.png)
 
 ## REST API
 
@@ -393,17 +432,3 @@ oluşturuldu; randevu web arayüzündeki "Randevularım" ve veterinerin
 ## Proje Durumu
 Web arayüzü, REST API ve MCP sunucusu çalışır durumdadır. Son kontroller ve
 sunum hazırlığı yapılmaktadır.
-
-## Öğrenci Bilgileri
-
-### 1. Öğrenci
-- Ad Soyad:Serkan Osman Çakmak
-- Öğrenci Numarası:B241210085
-- Ders Grubu:1-B
-- GitHub:https://github.com/sekooo-ctrl
-
-### 2. Öğrenci
-- Ad Soyad:Melih Eray İğrek
-- Öğrenci Numarası:B241210065
-- Ders Grubu:1-B
-- GitHub:https://github.com/Meliheray25

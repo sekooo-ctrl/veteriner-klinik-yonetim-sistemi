@@ -21,13 +21,23 @@
 
 <div class="container mt-4">
 
-    <div class="mb-4">
-        <h2>Randevu Yönetimi</h2>
-        <p class="text-muted mb-0">
-            @(adminMi
-                ? "Tüm veterinerlerin randevuları"
-                : "Size ait randevular: onaylayın, reddedin veya muayene notu girin.")
-        </p>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Randevu Yönetimi</h2>
+            <p class="text-muted mb-0">
+                @(adminMi
+                    ? "Tüm veterinerlerin randevuları"
+                    : "Size ait randevular: onaylayın, reddedin veya muayene notu girin.")
+            </p>
+        </div>
+
+        @if (adminMi)
+        {
+            <a asp-controller="Admin" asp-action="Index"
+               class="btn btn-outline-secondary">
+                Panele Dön
+            </a>
+        }
     </div>
 
     @if (TempData["Success"] != null)

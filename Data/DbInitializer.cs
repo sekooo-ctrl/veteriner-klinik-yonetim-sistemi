@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace VeterinerKlinik.Web.Data
 {
@@ -9,6 +10,13 @@ namespace VeterinerKlinik.Web.Data
             IServiceProvider serviceProvider,
             IConfiguration configuration)
         {
+            // Veritabanı yoksa oluştur, eksik migration varsa uygula.
+            // Böylece projeyi yeni indiren biri sadece "dotnet run" ile başlatabilir.
+            var context = serviceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            await context.Database.MigrateAsync();
+
             var roleManager = serviceProvider
                 .GetRequiredService<RoleManager<IdentityRole>>();
 

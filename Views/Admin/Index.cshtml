@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.ViewModels.AdminPanelViewModel
+@inject IConfiguration Ayarlar
 
 @{
     ViewData["Title"] = "Admin Paneli";
@@ -8,7 +9,7 @@
     <div class="mb-4">
         <h2>Yönetim Paneli</h2>
         <p class="text-muted">
-            Veteriner Kliniği Yönetim Sistemi
+            @(Ayarlar["Klinik:Ad"] ?? "Veteriner Kliniği") yönetimi
         </p>
     </div>
 

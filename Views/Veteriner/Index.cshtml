@@ -17,11 +17,17 @@
             </p>
         </div>
 
-        <a asp-controller="Veteriner"
-           asp-action="Create"
-           class="btn btn-primary">
-            + Yeni Veteriner Ekle
-        </a>
+        <div class="d-flex gap-2 text-nowrap">
+            <a asp-controller="Admin" asp-action="Index"
+               class="btn btn-outline-secondary">
+                Panele Dön
+            </a>
+            <a asp-controller="Veteriner"
+               asp-action="Create"
+               class="btn btn-primary">
+                + Yeni Veteriner Ekle
+            </a>
+        </div>
 
     </div>
 
